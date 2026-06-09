@@ -726,7 +726,11 @@ const EXP = [
 ══════════════════════════ */
 function cls(code){
   const m = code.match(/AC(\d)(\d)\./);
-  return m ? `ac-c${m[2]}` : 'ac-c1';
+  if(!m){
+    console.warn(`[Portfolio] cls(): AC code "${code}" does not match expected pattern /AC<digit><digit>./`);
+    return 'ac-c1';
+  }
+  return `ac-c${m[2]}`;
 }
 
 const LVL_LABEL = {1:'Découverte',2:'Notions',3:'Intermédiaire',4:'Maîtrise',5:'Expert'};
@@ -739,7 +743,11 @@ function starsHtml(n){
 
 function acLevels(acs){
   return '<div class="ac-levels">'+acs.map(c=>{
-    const info=AC[c]; if(!info) return '';
+    const info=AC[c];
+    if(!info){
+      console.warn(`[Portfolio] acLevels(): AC code "${c}" not found in database — skipping.`);
+      return '';
+    }
     const s=info.s||0;
     return `<div class="ac-level-row"><span class="ac-level-code">${c}</span><span class="ac-stars">${starsHtml(s)}</span><span class="ac-level-lbl">${LVL_LABEL[s]||''}</span></div>`;
   }).join('')+'</div>';
@@ -748,12 +756,22 @@ function acLevels(acs){
 function badges(acs){
   return acs.map(c=>{
     const info = AC[c];
+    if(!info){
+      console.warn(`[Portfolio] badges(): AC code "${c}" not found in database — rendering with code only.`);
+    }
     const s = info&&info.s ? ' · '+'★'.repeat(info.s)+'☆'.repeat(5-info.s) : '';
     return `<span class="ac-badge ${cls(c)}" data-tip="${info?info.l+s:c}">${c}</span>`;
   }).join('');
 }
 
 function card(p){
+  const required = ['icon','title','desc','tech','acs'];
+  for(const key of required){
+    if(!p[key]){
+      console.error(`[Portfolio] card(): Missing required property "${key}" in project:`, p);
+      return `<div class="card"><p style="color:#f87171">Error: project missing "${key}"</p></div>`;
+    }
+  }
   const techHtml = p.tech.map(t=>`<span class="tech-tag">${t}</span>`).join('');
   const acHtml   = badges(p.acs);
   const lvlHtml  = acLevels(p.acs);
@@ -790,10 +808,23 @@ function card(p){
   </div>`;
 }
 
-document.getElementById('gs1').innerHTML  = P.s1.map(card).join('');
-document.getElementById('gs2').innerHTML  = P.s2.map(card).join('');
-document.getElementById('gs3').innerHTML  = P.s3.map(card).join('');
-document.getElementById('gexp').innerHTML = EXP.map(card).join('');
+function safeRender(id, items, renderer){
+  const el = document.getElementById(id);
+  if(!el){
+    console.error(`[Portfolio] safeRender(): Element with id "${id}" not found in DOM.`);
+    return;
+  }
+  if(!Array.isArray(items)){
+    console.error(`[Portfolio] safeRender(): Expected array for "${id}", got:`, typeof items);
+    return;
+  }
+  el.innerHTML = items.map(renderer).join('');
+}
+
+safeRender('gs1', P.s1, card);
+safeRender('gs2', P.s2, card);
+safeRender('gs3', P.s3, card);
+safeRender('gexp', EXP, card);
 
 /* ── Competency overview cards ── */
 const compDefs = [
@@ -817,26 +848,36 @@ const compDefs = [
     acs:["AC16.01","AC16.02","AC16.03","AC16.04","AC16.05","AC26.01","AC26.02","AC26.03","AC26.04"] },
 ];
 
-document.getElementById('cov').innerHTML = compDefs.map(c=>`
-  <div class="c-card">
-    <div class="c-card-head">
-      <div class="c-dot" style="background:${c.col}"></div>
-      <span class="c-name">C${c.id} — ${c.name}</span>
-      <span class="c-level">${c.level}</span>
+const covEl = document.getElementById('cov');
+if(!covEl){
+  console.error('[Portfolio] Competency overview container #cov not found in DOM.');
+} else {
+  covEl.innerHTML = compDefs.map(c=>`
+    <div class="c-card">
+      <div class="c-card-head">
+        <div class="c-dot" style="background:${c.col}"></div>
+        <span class="c-name">C${c.id} — ${c.name}</span>
+        <span class="c-level">${c.level}</span>
+      </div>
+      <p style="font-size:.78rem;color:var(--dim);margin-bottom:.6rem">${c.desc}</p>
+      <div class="c-acs">${badges(c.acs.filter(a=>AC[a]))}</div>
     </div>
-    <p style="font-size:.78rem;color:var(--dim);margin-bottom:.6rem">${c.desc}</p>
-    <div class="c-acs">${badges(c.acs.filter(a=>AC[a]))}</div>
-  </div>
-`).join('');
+  `).join('');
+}
 
 /* ══════════════════════════
    TABS
 ══════════════════════════ */
 function tab(id, btn){
+  const section = document.getElementById(id);
+  if(!section){
+    console.error(`[Portfolio] tab(): Section with id "${id}" not found in DOM.`);
+    return;
+  }
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
+  section.classList.add('active');
+  if(btn) btn.classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -846,23 +887,27 @@ function tab(id, btn){
 const tip = document.getElementById('tooltip');
 let tId;
 
-document.addEventListener('mouseover', e=>{
-  const b = e.target.closest('[data-tip]');
-  if(!b) return;
-  clearTimeout(tId);
-  tip.textContent = b.dataset.tip;
-  tip.classList.add('on');
-});
-document.addEventListener('mousemove', e=>{
-  let x = e.clientX+14, y = e.clientY-10;
-  tip.style.left = x+'px'; tip.style.top = y+'px';
-  const r = tip.getBoundingClientRect();
-  if(r.right>window.innerWidth-8)  tip.style.left=(e.clientX-r.width-14)+'px';
-  if(r.bottom>window.innerHeight-8) tip.style.top=(e.clientY-r.height-10)+'px';
-});
-document.addEventListener('mouseout', e=>{
-  if(e.target.closest('[data-tip]')) tId=setTimeout(()=>tip.classList.remove('on'),80);
-});
+if(!tip){
+  console.error('[Portfolio] Tooltip element #tooltip not found in DOM. Tooltip functionality disabled.');
+} else {
+  document.addEventListener('mouseover', e=>{
+    const b = e.target.closest('[data-tip]');
+    if(!b) return;
+    clearTimeout(tId);
+    tip.textContent = b.dataset.tip;
+    tip.classList.add('on');
+  });
+  document.addEventListener('mousemove', e=>{
+    let x = e.clientX+14, y = e.clientY-10;
+    tip.style.left = x+'px'; tip.style.top = y+'px';
+    const r = tip.getBoundingClientRect();
+    if(r.right>window.innerWidth-8)  tip.style.left=(e.clientX-r.width-14)+'px';
+    if(r.bottom>window.innerHeight-8) tip.style.top=(e.clientY-r.height-10)+'px';
+  });
+  document.addEventListener('mouseout', e=>{
+    if(e.target.closest('[data-tip]')) tId=setTimeout(()=>tip.classList.remove('on'),80);
+  });
+}
 </script>
 </body>
 </html>
