@@ -1,0 +1,79 @@
+/* ══════════════════════════════════════
+   SHARED CSS — Portfolio Naïm Zobri
+   Common variables, resets, typography,
+   glass-card patterns, AC badge colors
+   ══════════════════════════════════════ */
+
+/* ── DESIGN TOKENS ── */
+:root {
+  --bg:       #060917;
+  --glass:    rgba(255,255,255,0.04);
+  --g-border: rgba(255,255,255,0.08);
+  --primary:  #6366f1;
+  --p-light:  #818cf8;
+  --accent:   #38bdf8;
+  --text:     #e2e8f0;
+  --muted:    #94a3b8;
+  --dim:      #475569;
+  --c1: #f87171; --c2: #fb923c; --c3: #facc15;
+  --c4: #4ade80; --c5: #38bdf8; --c6: #a78bfa;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+/* ── BASE BODY ── */
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* ── BACKGROUND MESH ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 90% 70% at 10% 0%,   rgba(99,102,241,0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 55% at 90% 85%,  rgba(56,189,248,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 45% at 55% 40%,  rgba(168,85,247,0.08) 0%, transparent 60%);
+}
+
+/* ── FONT UTILITY CLASSES ── */
+.font-mono  { font-family: 'JetBrains Mono', monospace; }
+.font-title { font-family: 'Bricolage Grotesque', sans-serif; }
+
+/* ── GLASS CARD (shared pattern) ── */
+.glass-card {
+  background: var(--glass);
+  border: 1px solid var(--g-border);
+}
+
+/* ── ICON CONTAINER (shared flex-centering pattern) ── */
+.icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── AC BADGE COLOR CLASSES (generated from color tokens) ── */
+.ac-c1 { background: rgba(248,113,113,.13); border: 1px solid rgba(248,113,113,.3); color: var(--c1); }
+.ac-c2 { background: rgba(251,146,60,.13);  border: 1px solid rgba(251,146,60,.3);  color: var(--c2); }
+.ac-c3 { background: rgba(250,204,21,.13);  border: 1px solid rgba(250,204,21,.3);  color: var(--c3); }
+.ac-c4 { background: rgba(74,222,128,.13);  border: 1px solid rgba(74,222,128,.3);  color: var(--c4); }
+.ac-c5 { background: rgba(56,189,248,.13);  border: 1px solid rgba(56,189,248,.3);  color: var(--c5); }
+.ac-c6 { background: rgba(167,139,250,.13); border: 1px solid rgba(167,139,250,.3); color: var(--c6); }
+
+/* ── SPACING UTILITY (replaces repeated inline style="margin-bottom:.9rem") ── */
+.mb-card-heading { margin-bottom: .9rem; }
+
+/* ── COLOR HIGHLIGHT UTILITIES (replaces repeated inline color styles) ── */
+.text-primary-light { color: var(--p-light); }
+.text-accent        { color: var(--accent); }
+.text-dim           { color: var(--dim); }
+.text-muted         { color: var(--muted); }
